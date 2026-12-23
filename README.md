@@ -14,7 +14,7 @@
 
 ---
 
-This is the Supporting Code for the manuscript "*Machine Learning-Powered Simulations of Confinement-Driven <sup>129</sup>Xe Nuclear Spin Relaxation*". [![DOI](https://img.shields.io/badge/DOI-10.26434%2Fchemrxiv.15009993/v1-violet.svg)](https://doi.org/10.26434/chemrxiv.15009993/v1)
+This is the Supporting Code for the manuscript "*Machine Learning-Powered Simulations of Confinement-Driven <sup>129</sup>Xe Nuclear Spin Relaxation*". [![DOI](https://img.shields.io/badge/DOI-10.26434%2Fchemrxiv.15009993/v2-violet.svg)](https://doi.org/10.26434/chemrxiv.15009993/v2)
 
 This work builds on the MLMD trajectories and NMR-ML predicted <sup>129</sup>Xe magnetic shielding tensors from our previous study (see [data-Xe_at_CNTs](https://github.com/ozakary/data-Xe_at_CNTs)). The repository comprises the following sections:
 
