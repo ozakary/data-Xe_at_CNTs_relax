@@ -160,13 +160,16 @@ def powder_average_rate(theta_deg_grid, quantity_values):
     return 1.0 / weighted_rate
 
 
-def relax_from_fit(amps_ps, taus_ps, gamma_xe, b0_fields):
-    taus_si = [tau * 1e-12 for tau in taus_ps]
-    J0 = lorentzian_sum(0.0, amps_ps, taus_si)[0]
+def relax_from_fit(fit_0, fit_1, gamma_xe, b0_fields):
+    """fit_0 and fit_1 are the fits of the TCFs of h_0 and h_+-1, which give
+    J0 and J1. 1/T1 = 6 B0^2 J1(w0), 1/T2 = B0^2 [4 J0(0) + 3 J1(w0)]."""
+    amps_0, taus_0 = fit_0[0], [tau * 1e-12 for tau in fit_0[1]]
+    amps_1, taus_1 = fit_1[0], [tau * 1e-12 for tau in fit_1[1]]
+    J0 = lorentzian_sum(0.0, amps_0, taus_0)[0]
     out = {}
     for B0 in b0_fields:
         w0 = abs(gamma_xe) * B0
-        Jw0 = lorentzian_sum(w0, amps_ps, taus_si)[0]
+        Jw0 = lorentzian_sum(w0, amps_1, taus_1)[0]
         T1 = 1.0 / (6.0 * B0 ** 2 * Jw0) if Jw0 > 0 else float("nan")
         T2 = 1.0 / (B0 ** 2 * (4.0 * J0 + 3.0 * Jw0)) if (4.0 * J0 + 3.0 * Jw0) > 0 else float("nan")
         out[B0] = dict(T1=T1, T2=T2)
@@ -194,7 +197,7 @@ def run_one_system(assembled_path, gamma_xe, n_angles, cutoffs_ps, b0_fields):
         for k in range(n_atoms):
             tcf_h0[:, k] = fft_corr(dh0[:, k]).real
             tcf_h1[:, k] = fft_corr(dh1[:, k])
-        tcf_by_theta[theta_deg] = tcf_h0.mean(axis=1) + 2.0 * tcf_h1.mean(axis=1).real
+        tcf_by_theta[theta_deg] = (tcf_h0.mean(axis=1), tcf_h1.mean(axis=1).real)
 
     powder_by_cutoff = {}
     for cutoff in sorted(cutoffs_ps):
@@ -203,9 +206,8 @@ def run_one_system(assembled_path, gamma_xe, n_angles, cutoffs_ps, b0_fields):
             continue
         per_theta_results = {}
         for theta_deg in theta_grid_deg:
-            y_fit = tcf_by_theta[theta_deg][mask]
-            amps_ps, taus_ps, _ = fit_pooled(lag_ps_full[mask], y_fit)
-            per_theta_results[theta_deg] = relax_from_fit(amps_ps, taus_ps, gamma_xe, b0_fields)
+            fit_0, fit_1 = [fit_pooled(lag_ps_full[mask], y[mask]) for y in tcf_by_theta[theta_deg]]
+            per_theta_results[theta_deg] = relax_from_fit(fit_0, fit_1, gamma_xe, b0_fields)
         powder = {}
         for B0 in b0_fields:
             T1s = [per_theta_results[t][B0]["T1"] for t in theta_grid_deg]

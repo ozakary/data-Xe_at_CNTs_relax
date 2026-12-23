@@ -22,9 +22,10 @@ Rationale for the approach (matches Hanni, Lantto, Vaara 2011, comparing
        of the trustworthy region.
     3. Evaluate J at omega=0 and at the Larmor frequency for each requested
        B0 field, then get T1, T2 from
-           1/T1 = 6 B0^2 J(w0)
-           1/T2 = B0^2 [4 J(0) + 3 J(w0)]
-       (Hanni et al., main text eq. 1).
+           1/T1 = 6 B0^2 J1(w0)
+           1/T2 = B0^2 [4 J0(0) + 3 J1(w0)]
+       (Hanni et al., main text eq. 1), where J0 and J1 are the SDFs of the
+       separate components h_0 and h_+-1, not the SDF of the total TCF.
 
 Usage
 -----
@@ -123,21 +124,37 @@ def main():
     def J_fit(omega):
         return lorentzian_sum(omega, amps_si, taus_si)
 
-    def J_direct(omega):
-        """Direct trapezoidal quadrature of the raw (unfitted) TCF x cos(w t), truncated at the fit cutoff."""
-        return _trapz(y_fit * np.cos(omega * t_fit_s), t_fit_s)
+    def J_direct(omega, y):
+        """Direct trapezoidal quadrature of a raw (unfitted) TCF x cos(w t), truncated at the fit cutoff."""
+        return _trapz(y * np.cos(omega * t_fit_s), t_fit_s)
+
+    # J0 from the TCF of h_0 and J1 from the TCF of h_+-1, fitted separately
+    # (amplitudes >= 0). The fit of the total TCF above is kept for the plot.
+    def fit_component(y):
+        s = np.max(np.abs(y))
+        try:
+            p, _ = curve_fit(bi_exp, t_fit_ps, y / s, p0=[0.8, 1.0, 0.2, 50.0], maxfev=50000,
+                             bounds=([0.0, 1e-3, 0.0, 1e-3], [5.0, np.inf, 5.0, np.inf]))
+            return [p[0] * s, p[2] * s], [p[1] * 1e-12, p[3] * 1e-12]
+        except RuntimeError:
+            p, _ = curve_fit(mono_exp, t_fit_ps, y / s, p0=[1.0, 2.0], maxfev=20000,
+                             bounds=([0.0, 1e-3], [5.0, np.inf]))
+            return [p[0] * s], [p[1] * 1e-12]
+
+    y0, y1 = d["tcf_h0_mean"][mask], d["tcf_h1_mean"].real[mask]
+    fit_0, fit_1 = fit_component(y0), fit_component(y1)
 
     print()
-    print(f"{'B0 (T)':>8} {'w0 (rad/s)':>14} {'J(0) fit':>12} {'J(0) direct':>12} "
-          f"{'J(w0) fit':>12} {'J(w0) direct':>12} {'T1 (s)':>12} {'T2 (s)':>12}")
+    print(f"{'B0 (T)':>8} {'w0 (rad/s)':>14} {'J0(0) fit':>12} {'J0(0) direct':>12} "
+          f"{'J1(w0) fit':>12} {'J1(w0) direct':>12} {'T1 (s)':>12} {'T2 (s)':>12}")
 
     results = []
-    J0_fit = J_fit(0.0)[0]
-    J0_direct = J_direct(0.0)
+    J0_fit = lorentzian_sum(0.0, *fit_0)[0]
+    J0_direct = J_direct(0.0, y0)
     for B0 in args.b0_fields:
         w0 = abs(gamma_xe) * B0
-        Jw0_fit = J_fit(w0)[0]
-        Jw0_direct = J_direct(w0)
+        Jw0_fit = lorentzian_sum(w0, *fit_1)[0]
+        Jw0_direct = J_direct(w0, y1)
         T1 = 1.0 / (6.0 * B0 ** 2 * Jw0_fit)
         T2 = 1.0 / (B0 ** 2 * (4.0 * J0_fit + 3.0 * Jw0_fit))
         print(f"{B0:8.2f} {w0:14.4e} {J0_fit:12.4e} {J0_direct:12.4e} "

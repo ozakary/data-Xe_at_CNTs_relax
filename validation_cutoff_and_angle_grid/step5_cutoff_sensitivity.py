@@ -46,7 +46,23 @@ def lorentzian_sum(omega, amps, taus):
     return J
 
 
-def fit_and_relax(t_ps, y, gamma_xe, b0_fields):
+def fit_component(t_ps, y):
+    """Bi-exponential fit (mono-exponential if it fails) with amplitudes >= 0."""
+    s = np.max(np.abs(y))
+    try:
+        p, _ = curve_fit(bi_exp, t_ps, y / s, p0=[0.8, 1.0, 0.2, 50.0], maxfev=50000,
+                         bounds=([0.0, 1e-3, 0.0, 1e-3], [5.0, np.inf, 5.0, np.inf]))
+        return [p[0] * s, p[2] * s], [p[1] * 1e-12, p[3] * 1e-12]
+    except RuntimeError:
+        p, _ = curve_fit(mono_exp, t_ps, y / s, p0=[1.0, 2.0], maxfev=20000,
+                         bounds=([0.0, 1e-3], [5.0, np.inf]))
+        return [p[0] * s], [p[1] * 1e-12]
+
+
+def fit_and_relax(t_ps, y, y0, y1, gamma_xe, b0_fields):
+    """y is the total TCF (R^2 and correlation times). T1 and T2 use J0 from
+    the TCF of h_0 (y0) and J1 from the TCF of h_+-1 (y1),
+    1/T1 = 6 B0^2 J1(w0), 1/T2 = B0^2 [4 J0(0) + 3 J1(w0)]."""
     p0_mono = [y[0], 2.0]
     popt_mono, _ = curve_fit(mono_exp, t_ps, y, p0=p0_mono, maxfev=20000)
     try:
@@ -61,12 +77,12 @@ def fit_and_relax(t_ps, y, gamma_xe, b0_fields):
         r2 = 1.0 - np.sum(resid**2) / np.sum((y - y.mean())**2)
         amps_ps, taus_ps = [popt_mono[0]], [popt_mono[1]]
 
-    taus_si = [tau * 1e-12 for tau in taus_ps]
-    J0 = lorentzian_sum(0.0, amps_ps, taus_si)[0]
+    fit_0, fit_1 = fit_component(t_ps, y0), fit_component(t_ps, y1)
+    J0 = lorentzian_sum(0.0, *fit_0)[0]
     out = {"r2": r2, "taus_ps": taus_ps, "J0": J0}
     for B0 in b0_fields:
         w0 = abs(gamma_xe) * B0
-        Jw0 = lorentzian_sum(w0, amps_ps, taus_si)[0]
+        Jw0 = lorentzian_sum(w0, *fit_1)[0]
         out[f"T1_{B0}"] = 1.0 / (6.0 * B0**2 * Jw0)
         out[f"T2_{B0}"] = 1.0 / (B0**2 * (4.0 * J0 + 3.0 * Jw0))
     return out
@@ -98,7 +114,8 @@ def main():
         if mask.sum() < 20:
             print(f"{cutoff:10.0f}  (skipped, not enough points)")
             continue
-        res = fit_and_relax(lag_ps[mask], tcf[mask], gamma_xe, args.b0_fields)
+        res = fit_and_relax(lag_ps[mask], tcf[mask], d["tcf_h0_mean"][mask], d["tcf_h1_mean"].real[mask],
+                            gamma_xe, args.b0_fields)
         taus = res["taus_ps"] + [np.nan] * (2 - len(res["taus_ps"]))
         print(f"{cutoff:10.0f} {res['r2']:6.3f} {taus[0]:9.3f} {taus[1]:9.3f}", end="")
         for B0 in args.b0_fields:

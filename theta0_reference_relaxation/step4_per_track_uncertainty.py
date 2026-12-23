@@ -119,13 +119,15 @@ def main():
         y = (tcf_h0_pt[:, k] + 2.0 * tcf_h1_pt[:, k].real)[mask]
         amps_ps, taus_ps, r2 = fit_track(t_fit_ps, y, args.fit_max_lag_ps)
         per_track_r2.append(r2)
-        amps_si = amps_ps
-        taus_si = [tau * 1e-12 for tau in taus_ps]
-        J0 = lorentzian_sum(0.0, amps_si, taus_si)[0]
+        # J0 from the TCF of h_0 and J1 from the TCF of h_+-1, fitted separately
+        amps_0, taus_0 = fit_track(t_fit_ps, tcf_h0_pt[:, k][mask], args.fit_max_lag_ps)[:2]
+        amps_1, taus_1 = fit_track(t_fit_ps, tcf_h1_pt[:, k].real[mask], args.fit_max_lag_ps)[:2]
+        taus_0, taus_1 = [tau * 1e-12 for tau in taus_0], [tau * 1e-12 for tau in taus_1]
+        J0 = lorentzian_sum(0.0, amps_0, taus_0)[0]
         track_T1s, track_T2s = [], []
         for B0 in args.b0_fields:
             w0 = abs(gamma_xe) * B0
-            Jw0 = lorentzian_sum(w0, amps_si, taus_si)[0]
+            Jw0 = lorentzian_sum(w0, amps_1, taus_1)[0]
             T1 = 1.0 / (6.0 * B0**2 * Jw0)
             T2 = 1.0 / (B0**2 * (4.0 * J0 + 3.0 * Jw0))
             per_track_T1[B0].append(T1)

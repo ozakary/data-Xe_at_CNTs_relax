@@ -182,12 +182,16 @@ def track_relaxation_at_theta(tensor, k, dt_fs, gamma_xe, theta_rad, fit_max_lag
     mask = lag_ps <= fit_max_lag_ps
     t_fit_ps, y_fit = lag_ps[mask], tcf_total[mask]
     amps_ps, taus_ps, r2 = fit_track(t_fit_ps, y_fit, fit_max_lag_ps)
-    taus_si = [tau * 1e-12 for tau in taus_ps]
-    J0 = lorentzian_sum(0.0, amps_ps, taus_si)[0]
+    # T1 and T2 need the SDFs of the separate components, J1 (h_+-1) and J0 (h_0),
+    # not the SDF of the total TCF. The total TCF fit is kept for the figures.
+    amps_0, taus_0 = fit_track(t_fit_ps, tcf_h0[mask], fit_max_lag_ps)[:2]
+    amps_1, taus_1 = fit_track(t_fit_ps, tcf_h1.real[mask], fit_max_lag_ps)[:2]
+    taus_0, taus_1 = [tau * 1e-12 for tau in taus_0], [tau * 1e-12 for tau in taus_1]
+    J0 = lorentzian_sum(0.0, amps_0, taus_0)[0]
     b0_results = {}
     for B0 in b0_fields:
         w0 = abs(gamma_xe) * B0
-        Jw0 = lorentzian_sum(w0, amps_ps, taus_si)[0]
+        Jw0 = lorentzian_sum(w0, amps_1, taus_1)[0]
         T1 = 1.0 / (6.0 * B0 ** 2 * Jw0)
         T2 = 1.0 / (B0 ** 2 * (4.0 * J0 + 3.0 * Jw0))
         b0_results[B0] = dict(T1=T1, T2=T2)
