@@ -14,7 +14,7 @@
 
 ---
 
-This is the Supporting Code for the manuscript "*Machine Learning-Powered Simulations of Confinement-Driven <sup>129</sup>Xe Nuclear Spin Relaxation*". [![DOI](https://img.shields.io/badge/DOI-10.26434%2Fchemrxiv.15009993/v2-violet.svg)](https://doi.org/10.26434/chemrxiv.15009993/v2)
+This is the Supporting Code for the manuscript "*Machine Learning-Powered Simulations of Confinement-Driven <sup>129</sup>Xe Nuclear Spin Relaxation*". [![DOI](https://img.shields.io/badge/DOI-10.26434%2Fchemrxiv.15009993/v3-violet.svg)](https://doi.org/10.26434/chemrxiv.15009993/v3)
 
 This work builds on the MLMD trajectories and NMR-ML predicted <sup>129</sup>Xe magnetic shielding tensors from our previous study (see [data-Xe_at_CNTs](https://github.com/ozakary/data-Xe_at_CNTs)). The repository comprises the following sections:
 
@@ -31,7 +31,7 @@ This work builds on the MLMD trajectories and NMR-ML predicted <sup>129</sup>Xe 
 ## Citations
 If you use the code in this repository, please cite the following:
 
-### Paper [![DOI](https://img.shields.io/badge/DOI-10.26434%2Fchemrxiv.15009993/v2-violet.svg)](https://doi.org/10.26434/chemrxiv.15009993/v2)
+### Paper [![DOI](https://img.shields.io/badge/DOI-10.26434%2Fchemrxiv.15009993/v3-violet.svg)](https://doi.org/10.26434/chemrxiv.15009993/v3)
 
 ```bibtex
 @article{zakary_xe-relax-at-cnts_paper_2026,
@@ -42,8 +42,8 @@ If you use the code in this repository, please cite the following:
   pages={}, 
   year={2026},
   publisher={},
-  doi={10.26434/chemrxiv.15009993/v2},
-  url={https://doi.org/10.26434/chemrxiv.15009993/v2}
+  doi={10.26434/chemrxiv.15009993/v3},
+  url={https://doi.org/10.26434/chemrxiv.15009993/v3}
 }
 ```
 
