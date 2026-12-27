@@ -2,7 +2,7 @@
 
 ## Graphical Abstract
 
-![Graphical Abstract](./graphical_abstract.png)
+![Graphical Abstract](./graphical_abstract_v.png)
 
 ---
 
